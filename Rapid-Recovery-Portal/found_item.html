@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post Found Item</title>
+<link rel="stylesheet" href="found_item.css">
+</head>
+<body>
+
+<div class="portal-header">
+    <button class="back-button" onclick="window.location.href='student_profile_page.html'">Back</button>
+    <h1 class="portal-heading">Rapid Recovery Portal</h1>
+</div>
+
+<div class="container">
+    <div class="found-container">
+        <h2>Post Found Item</h2>
+
+        <form id="foundItemForm">
+            <label for="itemName">Item Name*</label>
+            <input type="text" id="itemName" placeholder="Enter item name" required>
+
+            <label for="category">Category*</label>
+            <select id="category" required onchange="checkCategory()">
+                <option value="" disabled selected>Select a category</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Accessories">Accessories</option>
+                <option value="Jewellery">Jewellery</option>
+                <option value="Stationery">Stationery</option>
+                <option value="Other">Others</option>
+            </select>
+
+            <input type="text" id="otherCategory" placeholder="Enter category" style="display:none; margin-top:8px;">
+
+            <label for="description">Description*</label>
+            <textarea id="description" placeholder="Enter description" rows="4" required></textarea>
+
+            <label for="datetime">Date & Time*</label>
+            <input type="datetime-local" id="datetime" required>
+
+            <label for="place">Place*</label>
+            <input type="text" id="place" placeholder="e.g., Library, Canteen" required>
+
+            <label for="imageInput">Upload Image</label>
+            <input type="file" id="imageInput" accept="image/*">
+
+            <button type="submit">Submit</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function checkCategory() {
+    const category = document.getElementById("category").value;
+    const otherBox = document.getElementById("otherCategory");
+    if (category === "Other") {
+        otherBox.style.display = "block";
+        otherBox.required = true;
+    } else {
+        otherBox.style.display = "none";
+        otherBox.required = false;
+        otherBox.value = "";
+    }
+}
+
+document.getElementById("foundItemForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    let category = document.getElementById("category").value;
+    if (category === "Other") {
+        category = document.getElementById("otherCategory").value;
+    }
+
+    const inputDate = document.getElementById("datetime").value;
+    const formattedDate = inputDate.replace("T", " ") + ":00";
+
+    const formData = new FormData();
+    formData.append("item_name", document.getElementById("itemName").value);
+    formData.append("description", document.getElementById("description").value);
+    formData.append("datetime", formattedDate);
+    formData.append("place", document.getElementById("place").value);
+    formData.append("category", category);
+
+    const imageInput = document.getElementById("imageInput");
+    if (imageInput.files.length > 0) {
+        formData.append("image_url", imageInput.files[0]);
+    }
+
+    try {
+        const token = localStorage.getItem("token"); // JWT stored in localStorage
+        const response = await fetch("http://localhost:8080/found_items", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${token}` },
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert("Found item posted successfully!");
+            document.getElementById("foundItemForm").reset();
+            document.getElementById("otherCategory").style.display = "none";
+        } else {
+            alert("Error: " + result.message);
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Failed to submit. Please try again.");
+    }
+});
+</script>
+
+</body>
+</html>

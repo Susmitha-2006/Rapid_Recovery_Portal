@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Found Items</title>
+    <link rel="stylesheet" href="lost_feed.css">
+</head>
+<body>
+
+<div class="portal-header">
+    <button class="back-button" onclick="window.location.href='admin_profile_page.html'">
+        Back
+    </button>
+    <h1 class="portal-heading">Rapid Recovery Portal</h1>
+</div>
+
+<!-- Search Bar -->
+<div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search for found items..." oninput="searchItems()">
+    <button onclick="searchItems()">Search</button>
+</div>
+
+<h1>Found Items</h1>
+<div class="card-container" id="foundItems"></div>
+
+<script>
+async function fetchItems() {
+    try {
+        const response = await fetch("http://localhost:8080/found_feed");
+
+        if (!response.ok) throw new Error("Failed to fetch items");
+
+        let data = await response.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+            document.getElementById("foundItems").innerHTML = "<p>No items found.</p>";
+            return;
+        }
+
+        // Format datetime
+        data.forEach(item => {
+            item.datetime = item.datetime ? new Date(item.datetime).toLocaleString() : "Unknown";
+        });
+
+        displayItems(data);
+    } catch (error) {
+        console.error("Error fetching data:", error);
+        document.getElementById("foundItems").innerHTML = "<p>No items found.</p>";
+    }
+}
+
+function displayItems(items) {
+    const container = document.getElementById("foundItems");
+    container.innerHTML = "";
+
+    items.forEach(item => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+
+        const imageUrl = item.image_url ? item.image_url : "default_image.png";
+
+        // Show button only if status is Pending
+        const actionButton = item.status === "Pending" 
+            ? `<button onclick="markAsReceived(${item.id})">Mark as Received</button>` 
+            : "";
+
+        card.innerHTML = `
+            <img src="${imageUrl}" alt="${item.item_name}" onerror="this.onerror=null; this.src='default_image.png';">
+            <div class="card-content">
+                <h3>${item.item_name}</h3>
+                <p><strong>ID:</strong> ${item.id}</p>
+                <p><strong>Description:</strong> ${item.description}</p>
+                <p><strong>Date & Time:</strong> ${item.datetime}</p>
+                <p><strong>Place:</strong> ${item.place}</p>
+                <p><strong>Category:</strong> ${item.category}</p>
+                <p><strong>Status:</strong> ${item.status}</p>
+                ${actionButton}
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+// Function to mark item as received
+function markAsReceived(itemId) {
+    if (!confirm("Mark this item as received?")) return;
+
+    fetch(`http://localhost:8080/verify_found_item?id=${itemId}`, {
+        method: 'PUT'
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        fetchItems(); // Refresh the feed
+    })
+    .catch(err => {
+        console.error(err);
+        alert("Failed to update status.");
+    });
+}
+
+function searchItems() {
+    const query = document.getElementById("searchInput").value.toLowerCase();
+    const allCards = document.querySelectorAll(".card");
+
+    allCards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        card.style.display = text.includes(query) ? "block" : "none";
+    });
+}
+
+window.onload = fetchItems;
+</script>
+
+</body>
+</html>
